@@ -22,6 +22,7 @@ pre{white-space:pre-wrap;word-break:break-word;font:14px/1.5 ui-monospace,monosp
 table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;font-size:14px;vertical-align:top}
 ol,ul{margin:6px 0 6px 20px;padding:0}li{margin:3px 0}.opt{display:block;width:100%;text-align:left;margin:6px 0}
 </style><!--BRAND--><link rel="stylesheet" href="brand.css"><!--/BRAND-->
+<script src="failtype.js"></script>
 </head><body>
 <header><h1>Sign-off guide <span>say what you tested and what you recommend</span></h1><span class="sp"></span><a href="expected-result.html">Expected result coach</a><a href="tickets.html">Tickets</a><a href="index.html">Home</a></header>
 <main><div class="tabs" id="tabs"></div><div id="v"></div></main>
@@ -31,16 +32,7 @@ const KEY='signoff-v1';let S;try{S=JSON.parse(localStorage.getItem(KEY))||{}}cat
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 
 /* Failure types (defect categories): what kind of problem it is. Severity says how bad. */
-const CATS={
- sec:['Security / Permissions','Who may see or do what is not enforced.','Doctor Thabo sees the Manager KPI suite (UAT-103).','Say what each role sees AND what it must not see. A forbidden action is refused.'],
- data:['Data Integrity','Saved, calculated or shown information is wrong, lost, duplicated or out of sync between screens.','Dashboard counts wrong or not updating (UAT-104).','Give exact numbers, the before and after values, and say the same value shows on every screen.'],
- func:['Functional','A button, workflow or business rule does not do its job.','Save Appointment does nothing, or saves the wrong date.','Say the visible result of the action and what is saved.'],
- usab:['Usability / UX','It works, but is confusing or unforgiving for real users.','Search only finds "Mokoena" with a capital M (UAT-107).','Say what a normal user would expect, for example the same results in any letter case.'],
- ui:['UI / Cosmetic','Layout or look is broken but the app still works.','Overlapping text, cut-off labels, misaligned columns on mobile.','Say what must be readable and visible at the screen size you test, with nothing overlapping or cut off.'],
- val:['Validation / Input handling','Bad data is accepted, or good data is refused.','A past appointment date is accepted; letters in a phone field.','Say bad data is refused with the exact message and nothing is saved. Say good data and edge values are accepted.'],
- int:['Integration / API','Two modules or services do not talk to each other properly.','A booking does not send the SMS reminder or update the doctor calendar.','Say what happens in the OTHER system too (SMS sent, calendar updated), not only on your screen.'],
- perf:['Performance','Too slow, freezes or crashes under normal or heavy use.','Patient search takes 30 seconds; the app crashes with 20 staff logged in.','Use the time or load limit from the requirement, for example results within 3 seconds. Do not invent a number.'],
- compat:['Compatibility','Works on one browser or device, breaks on another.','Walk-in Add looks fine on Chrome desktop but breaks on a tablet or Safari.','Say the same result must happen in every browser and device on your list.']};
+const CATS=Object.fromEntries(Object.entries(FAILTYPE.CATS).map(([k,v])=>[k,[v[0],v[1],v[4],v[5]]])); /* shared list in failtype.js: [name, meaning, example, what the expected result must say] */
 const CASECAT={c1:'sec',c2:'func',c3:'data',c4:'val',c5:'val',c6:'sec',c7:'data',c8:'usab',c9:'func',c10:'data',c11:'val',c12:'data'};
 const catLine=c=>{const k=CATS[CASECAT[c.id]];return k?`<p><b>Failure type if the app gets this wrong:</b> ${esc(k[0])}. ${esc(k[1])} Log it with that type so the team sees the business risk.</p>`:''};
 
@@ -138,7 +130,7 @@ function decideBind(){document.querySelectorAll('[data-s]').forEach(b=>b.onclick
  $('sf'+i).innerHTML=`<div class="fb ${ok?'good':'low'}"><b>${ok?'Correct.':'Not quite.'}</b> ${esc(s.w)}${ok?'':' Correct answer: <b>'+s.a+'</b>.'}</div>`})}
 
 
-const QZ=[['A Doctor logs in and sees the Manager KPI suite.','sec'],['The dashboard still shows 3 upcoming after one appointment was cancelled.','data'],['Clicking Save Appointment does nothing.','func'],['Searching "mokoena" returns nothing, but "Mokoena" works.','usab'],['Text overlaps and a label is cut off on a phone screen.','ui'],['The phone field accepts letters.','val'],['A booking does not trigger the SMS reminder.','int'],['Patient search takes 30 seconds to show results.','perf'],['Walk-in Add looks fine on Chrome desktop but the layout breaks on Safari.','compat']];
+const QZ=[['A Doctor logs in and sees the Manager KPI suite.','sec'],['The dashboard still shows 3 upcoming after one appointment was cancelled.','data'],['Clicking Save Appointment does nothing.','func'],['Searching "mokoena" returns nothing, but "Mokoena" works.','usab'],['Text overlaps and a label is cut off on a phone screen.','ui'],['The phone field accepts letters.','val'],['A booking does not trigger the SMS reminder.','int'],['Patient search takes 30 seconds to show results.','perf'],['Walk-in Add looks fine on Chrome desktop but the layout breaks on Safari.','compat'],['Submitting the form fails and shows a raw 500 Internal Server Error.','errmsg'],['After logging out as Sipho, the browser Back button still shows his dashboard.','state'],['Two receptionists book the 10:00 slot in the same second and both bookings go through.','conc'],['Typing 256 characters into the name field crashes the page.','edge'],['Walk-in Add works on the developer laptop but is missing on Staging because a v2 toggle was off.','config'],['Dates show as MM/DD/YYYY and prices with a dollar sign instead of DD/MM/YYYY and R.','local'],['You cannot press Tab to move through the form fields.','a11y'],['Fixing the patient search bar breaks the Filter by Type dropdown that passed in the earlier build.','regr']];
 function quiz(){return `<div class="card"><h2>Name the failure type</h2><p class="mute">A good sign-off names the type of each serious defect. Pick the best type for each one.</p></div>`+QZ.map((q,i)=>`<div class="card"><p><b>${i+1}.</b> ${esc(q[0])}</p><div class="row">${Object.keys(CATS).map(k=>`<button data-q="${i}" data-k="${k}">${esc(CATS[k][0])}</button>`).join('')}</div><div id="qf${i}"></div></div>`).join('')}
 function quizBind(){document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{const i=+b.dataset.q,q=QZ[i],ok=b.dataset.k===q[1];$('qf'+i).innerHTML=`<div class="fb ${ok?'good':'low'}"><b>${ok?'Correct.':'Not quite.'}</b> ${ok?'':'Best answer: <b>'+esc(CATS[q[1]][0])+'</b>. '}${esc(CATS[q[1]][1])}</div>`})}
 

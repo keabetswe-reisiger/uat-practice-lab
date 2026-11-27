@@ -23,6 +23,7 @@ table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid var(--li
 .bar{height:10px;background:var(--line);border-radius:99px;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:var(--accent)}
 ol,ul{margin:6px 0 6px 20px;padding:0}li{margin:3px 0}
 </style><!--BRAND--><link rel="stylesheet" href="brand.css"><!--/BRAND-->
+<script src="failtype.js"></script>
 </head><body>
 <header><h1>Expected result coach <span>work out the right answer from the test case</span></h1><span class="sp"></span><a href="signoff-guide.html">Sign-off guide</a><a href="tickets.html">Tickets</a><a href="index.html">Home</a></header>
 <main>
@@ -82,22 +83,25 @@ const CASES=[
 {id:'c12',title:'Waste total',req:'The Total waste value adds up every waste entry (it is a running total, not just the last entry).',steps:['Record waste of R28.00.','Record a second waste of R42.00.','Look at Total waste value.'],
  must:[['Total is R70.00',/70([.,]00)?/],['It adds both entries',/(add|sum|both|total|28.*42|42.*28)/i]],
  model:'Total waste value shows R70.00 (R28.00 + R42.00), not just the last entry.',
- why:'28 + 42 = 70. If the app shows 42 you have found a bug, but you can only see it because you worked out 70 first.'}
+ why:'28 + 42 = 70. If the app shows 42 you have found a bug, but you can only see it because you worked out 70 first.'},
+{id:'c13',title:'Empty required field',req:'If a required field is empty the form must show the message "Please fill in all required fields". It must never show a technical error or code. Nothing is saved.',steps:['Open the Book appointment form.','Leave the patient name empty.','Press Save.'],
+ must:[['The message "Please fill in all required fields"',/please fill in all required fields/i],['No technical error or code, and nothing saved',/((no|not|never).{0,30}(technical|500|error code|stack)|nothing (is )?saved|not (be )?saved)/i]],
+ model:'The message "Please fill in all required fields" is shown. No technical error or code appears and nothing is saved.',
+ why:'Read the requirement for the exact wording and for what must NOT appear. A technical code like "500 Internal Server Error" would be an Error Handling / Messaging failure.'},
+{id:'c14',title:'Log out, then Back',req:'When a user logs out the session ends. Pressing the browser Back button must show the login page and must not show the previous user\'s pages or data.',steps:['Log in as Sipho (Manager) and open the Dashboard.','Press Log out.','Press the browser Back button.'],
+ must:[['The login page is shown',/login/i],['Sipho\'s dashboard and data are not shown',/((not|no longer|never).{0,40}(sipho|dashboard|data)|(sipho|dashboard|data).{0,40}(not shown|not visible|hidden|no longer|not accessible))/i]],
+ model:'The login page is shown. Sipho\'s dashboard and data are not shown, because the session has ended.',
+ why:'Session tests have two halves: what you DO see (the login page) and what you must NOT see (the old user\'s data).'},
+{id:'c15',title:'Date and money format',req:'Dates are shown in South African format DD/MM/YYYY. Amounts use the Rand symbol R, for example R350.00. The dollar sign must not be used.',steps:['Book an appointment for 5 March 2027 with a fee of 350.','Open the Diary and read the date and the fee.'],
+ must:[['The date 05/03/2027',/0?5\/0?3\/2027/],['The fee with the Rand symbol: R350',/R\s?350/]],
+ model:'The appointment date shows as 05/03/2027 and the fee shows as R350.00, with the Rand symbol R and not the dollar sign.',
+ why:'Choose a date where the day and month differ (5 March, not 5 May 5th) and write the exact format. 05/03/2027 and 03/05/2027 look alike but mean different days.'}
 ];
 
 
 /* Failure types (defect categories): what kind of problem it is. Severity says how bad. */
-const CATS={
- sec:['Security / Permissions','Who may see or do what is not enforced.','Doctor Thabo sees the Manager KPI suite (UAT-103).','Say what each role sees AND what it must not see. A forbidden action is refused.'],
- data:['Data Integrity','Saved, calculated or shown information is wrong, lost, duplicated or out of sync between screens.','Dashboard counts wrong or not updating (UAT-104).','Give exact numbers, the before and after values, and say the same value shows on every screen.'],
- func:['Functional','A button, workflow or business rule does not do its job.','Save Appointment does nothing, or saves the wrong date.','Say the visible result of the action and what is saved.'],
- usab:['Usability / UX','It works, but is confusing or unforgiving for real users.','Search only finds "Mokoena" with a capital M (UAT-107).','Say what a normal user would expect, for example the same results in any letter case.'],
- ui:['UI / Cosmetic','Layout or look is broken but the app still works.','Overlapping text, cut-off labels, misaligned columns on mobile.','Say what must be readable and visible at the screen size you test, with nothing overlapping or cut off.'],
- val:['Validation / Input handling','Bad data is accepted, or good data is refused.','A past appointment date is accepted; letters in a phone field.','Say bad data is refused with the exact message and nothing is saved. Say good data and edge values are accepted.'],
- int:['Integration / API','Two modules or services do not talk to each other properly.','A booking does not send the SMS reminder or update the doctor calendar.','Say what happens in the OTHER system too (SMS sent, calendar updated), not only on your screen.'],
- perf:['Performance','Too slow, freezes or crashes under normal or heavy use.','Patient search takes 30 seconds; the app crashes with 20 staff logged in.','Use the time or load limit from the requirement, for example results within 3 seconds. Do not invent a number.'],
- compat:['Compatibility','Works on one browser or device, breaks on another.','Walk-in Add looks fine on Chrome desktop but breaks on a tablet or Safari.','Say the same result must happen in every browser and device on your list.']};
-const CASECAT={c1:'sec',c2:'func',c3:'data',c4:'val',c5:'val',c6:'sec',c7:'data',c8:'usab',c9:'func',c10:'data',c11:'val',c12:'data'};
+const CATS=Object.fromEntries(Object.entries(FAILTYPE.CATS).map(([k,v])=>[k,[v[0],v[1],v[4],v[5]]])); /* shared list in failtype.js: [name, meaning, example, what the expected result must say] */
+const CASECAT={c1:'sec',c2:'func',c3:'data',c4:'val',c5:'edge',c6:'sec',c7:'data',c8:'usab',c9:'edge',c10:'data',c11:'val',c12:'data',c13:'errmsg',c14:'state',c15:'local'};
 const catLine=c=>{const k=CATS[CASECAT[c.id]];return k?`<p><b>Failure type if the app gets this wrong:</b> ${esc(k[0])}. ${esc(k[1])} Log it with that type so the team sees the business risk.</p>`:''};
 
 const TABS=[['learn','1 Learn the method'],['example','2 Worked example'],['practice','3 Practice'],['cheat','4 Words and cheat sheet']];
